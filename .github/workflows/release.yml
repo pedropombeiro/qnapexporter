@@ -52,6 +52,28 @@ jobs:
 
       - name: Install mise
         uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5
+        id: mise
+        continue-on-error: true
+
+      # GitHub release downloads fail transiently and mise >= 2026.11.15 fails
+      # closed on unverified downloads, so give the install a second chance.
+      - name: Retry mise install
+        if: steps.mise.outcome == 'failure'
+        shell: bash
+        env:
+          MISE_GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in 1 2 3; do
+            if mise install; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              delay=$(( attempt * 10 ))
+              echo "::warning::mise install failed (attempt $attempt/3); retrying in ${delay}s"
+              sleep "$delay"
+            fi
+          done
+          exit 1
 
       - name: Build binary
         env:

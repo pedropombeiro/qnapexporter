@@ -22,10 +22,9 @@
   },
   "packageRules": [
     {
-      "description": "Disable digest-only updates for Docker and GitHub Actions updates",
+      "description": "Disable digest-only updates for Docker images",
       "matchDatasources": [
-        "docker",
-        "github-actions"
+        "docker"
       ],
       "digest": {
         "enabled": false
@@ -92,17 +91,13 @@
       "commitMessageSuffix": "- `AUTOMERGE`"
     },
     {
-      "description": "Auto-merge non-breaking GitHub Actions updates (patch and minor versions only) as a grouped PR",
+      "description": "Review all GitHub Actions updates manually; never automerge them",
       "matchManagers": [
         "github-actions"
       ],
-      "matchUpdateTypes": [
-        "patch",
-        "minor"
-      ],
-      "automerge": true,
+      "automerge": false,
       "groupName": "GitHub Actions",
-      "commitMessageSuffix": "- `AUTOMERGE`"
+      "commitMessageSuffix": ""
     },
     {
       "description": "Auto-merge linter and test framework package updates directly to branch without creating a PR",

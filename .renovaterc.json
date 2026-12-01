@@ -91,13 +91,14 @@
       "commitMessageSuffix": "- `AUTOMERGE`"
     },
     {
-      "description": "Review all GitHub Actions updates manually; never automerge them",
+      "description": "Automerge GitHub Actions updates once the release is at least 7 days old",
       "matchManagers": [
         "github-actions"
       ],
-      "automerge": false,
+      "automerge": true,
+      "minimumReleaseAge": "7 days",
       "groupName": "GitHub Actions",
-      "commitMessageSuffix": ""
+      "commitMessageSuffix": "- `AUTOMERGE`"
     },
     {
       "description": "Auto-merge linter and test framework package updates directly to branch without creating a PR",

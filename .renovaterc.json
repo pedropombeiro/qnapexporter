@@ -91,14 +91,32 @@
       "commitMessageSuffix": "- `AUTOMERGE`"
     },
     {
-      "description": "Automerge GitHub Actions updates once the release is at least 7 days old",
+      "description": "Automerge non-major GitHub Actions updates once the release is at least 7 days old",
       "matchManagers": [
         "github-actions"
+      ],
+      "matchUpdateTypes": [
+        "digest",
+        "minor",
+        "patch",
+        "pin",
+        "pinDigest"
       ],
       "automerge": true,
       "minimumReleaseAge": "7 days",
       "groupName": "GitHub Actions",
       "commitMessageSuffix": "- `AUTOMERGE`"
+    },
+    {
+      "description": "Require manual review for major GitHub Actions updates",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "automerge": false,
+      "commitMessageSuffix": ""
     },
     {
       "description": "Auto-merge linter and test framework package updates directly to branch without creating a PR",

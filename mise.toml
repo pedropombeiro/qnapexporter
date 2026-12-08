@@ -1,5 +1,5 @@
 [tools]
-go = "1.27.4"
+go = "1.27.5"
 hk = "2.15.0"
 golangci-lint = "2.15.0"
 gitleaks = "8.30.1"

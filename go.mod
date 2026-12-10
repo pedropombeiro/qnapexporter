@@ -4,8 +4,8 @@ go 1.27.5
 
 require (
 	github.com/dustin/go-humanize v1.1.0
-	github.com/moby/moby/api v1.57.0
-	github.com/moby/moby/client v0.6.3
+	github.com/moby/moby/api v1.57.1
+	github.com/moby/moby/client v0.6.4
 	github.com/prometheus-community/pro-bing v0.9.1
 	github.com/robbiet480/go.nut v0.0.0-20240622015809-60e196249c53
 	github.com/shirou/gopsutil/v4 v4.26.11

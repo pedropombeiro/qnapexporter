@@ -12,7 +12,7 @@ import (
 	"github.com/pedropombeiro/qnapexporter/lib/notifications"
 )
 
-func handleDockerEvents(ctx context.Context, args httpServerArgs, annotator notifications.Annotator, exporterStatus *exporter.Status) error {
+func handleDockerEvents(ctx context.Context, args httpServerArgs, queue *notifications.RetryQueue, exporterStatus *exporter.Status) error {
 	exporterStatus.Docker = "Connecting..."
 
 	cli, err := client.New()
@@ -45,7 +45,7 @@ func handleDockerEvents(ctx context.Context, args httpServerArgs, annotator noti
 			m := strings.Join([]string{string(msg.Type), string(msg.Action), msg.Actor.ID, formatDockerActorAttributes(msg.Actor.Attributes)}, " ")
 			exporterStatus.Docker = m
 			args.logger.Printf("%v: %s\n", t, m)
-			_, _ = annotator.Post(m, t)
+			queue.Enqueue(m, t)
 		case <-ctx.Done():
 			exporterStatus.Docker = "Done"
 			return nil

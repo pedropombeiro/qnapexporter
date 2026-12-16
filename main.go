@@ -129,6 +129,11 @@ func run() (exitCode int) {
 
 	ctx, cancelFn := context.WithCancel(context.Background())
 
+	notifCenterQueue := notifications.NewRetryQueue(notifCenterAnnotator, notifications.DefaultRetryConfig(), logger)
+	dockerQueue := notifications.NewRetryQueue(dockerAnnotator, notifications.DefaultRetryConfig(), logger)
+	go notifCenterQueue.Run(ctx)
+	go dockerQueue.Run(ctx)
+
 	// Setup our Ctrl+C handler
 	exitCh := make(chan os.Signal, 1)
 	signal.Notify(exitCh, os.Interrupt, syscall.SIGTERM, syscall.SIGQUIT)
@@ -139,9 +144,9 @@ func run() (exitCode int) {
 		<-exitCh
 	}()
 
-	go func() { _ = handleDockerEvents(ctx, args, dockerAnnotator, &serverStatus.ExporterStatus) }()
+	go func() { _ = handleDockerEvents(ctx, args, dockerQueue, &serverStatus.ExporterStatus) }()
 
-	err := serveHTTP(ctx, args, notifCenterAnnotator, serverStatus)
+	err := serveHTTP(ctx, args, notifCenterQueue, serverStatus)
 	if err != nil {
 		logger.Println(err.Error())
 	}
@@ -163,14 +168,14 @@ func handleMetricsHTTPRequest(w http.ResponseWriter, _ *http.Request, args httpS
 	handleHealthcheckEnd(args.healthcheck, err)
 }
 
-func handleNotificationHTTPRequest(w http.ResponseWriter, r *http.Request, annotator notifications.Annotator) {
+func handleNotificationHTTPRequest(w http.ResponseWriter, r *http.Request, queue *notifications.RetryQueue) {
 	notification := r.URL.Query().Get("text")
 	if len(notification) == 0 {
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
 
-	_, _ = annotator.Post(notification, time.Now())
+	queue.Enqueue(notification, time.Now())
 }
 
 func handleRootHTTPRequest(w http.ResponseWriter, _ *http.Request, serverStatus *status.Status, logger *log.Logger) {
@@ -185,7 +190,7 @@ func handleRootHTTPRequest(w http.ResponseWriter, _ *http.Request, serverStatus 
 	}
 }
 
-func serveHTTP(ctx context.Context, args httpServerArgs, annotator notifications.Annotator, serverStatus *status.Status) error {
+func serveHTTP(ctx context.Context, args httpServerArgs, queue *notifications.RetryQueue, serverStatus *status.Status) error {
 	defer args.exporter.Close()
 
 	// handle route using handler function
@@ -198,7 +203,7 @@ func serveHTTP(ctx context.Context, args httpServerArgs, annotator notifications
 	if serverStatus.NotificationEndpoint != "" {
 		http.HandleFunc(notificationEndpoint, func(w http.ResponseWriter, r *http.Request) {
 			serverStatus.LastNotification = time.Now()
-			handleNotificationHTTPRequest(w, r, annotator)
+			handleNotificationHTTPRequest(w, r, queue)
 		})
 	}
 

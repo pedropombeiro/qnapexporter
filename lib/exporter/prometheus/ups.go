@@ -95,17 +95,19 @@ func (e *promExporter) getUpsStatsMetrics() (metrics []metric, err error) {
 			}
 
 			metrics = append(metrics, metric{
-				name:  "ups_" + strings.ReplaceAll(v.Name, ".", "_"),
-				attr:  attr,
-				value: value,
-				help:  v.Description,
+				name:       "ups_" + strings.ReplaceAll(v.Name, ".", "_"),
+				attr:       attr,
+				value:      value,
+				help:       v.Description,
+				metricType: "gauge",
 			})
 		}
 		metrics = append(metrics, metric{
-			name:  "ups_ups_status",
-			attr:  fmt.Sprintf(`status=%q,firmware=%q,%s`, status, firmware, attr),
-			value: getUpsStatus(status),
-			help:  statusHelp,
+			name:       "ups_ups_status",
+			attr:       fmt.Sprintf(`status=%q,firmware=%q,%s`, status, firmware, attr),
+			value:      getUpsStatus(status),
+			help:       statusHelp,
+			metricType: "gauge",
 		})
 	}
 

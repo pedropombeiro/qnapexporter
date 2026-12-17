@@ -40,6 +40,10 @@ func TestWriteMetrics(t *testing.T) {
 	output := b.String()
 	assert.Contains(t, output, "\nnode_time_seconds{node=\"")
 	assert.Contains(t, output, "dial tcp 127.0.0.1:3493: connect: connection refused")
+	// Every metric family carries a TYPE line.
+	assert.Contains(t, output, "# TYPE node_time_seconds counter")
+	assert.Contains(t, output, "# TYPE node_memory_MemTotal_bytes gauge")
+	assert.Contains(t, output, "# TYPE node_cpu_count gauge")
 	assert.True(t, s.Uptime.After(startTime))
 	assert.True(t, s.LastFetch.After(s.Uptime))
 	assert.NotZero(t, s.LastFetchDuration.Microseconds())

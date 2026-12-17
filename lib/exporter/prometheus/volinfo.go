@@ -125,14 +125,16 @@ func (e *promExporter) getSysInfoVolMetrics() ([]metric, error) {
 		attr := fmt.Sprintf("volume=%q,filesystem=%q,status=%q", v.description, v.fileSystem, v.status)
 		newMetrics := []metric{
 			{
-				name:  "node_volume_avail_bytes",
-				attr:  attr,
-				value: v.freeSizeBytes,
+				name:       "node_volume_avail_bytes",
+				attr:       attr,
+				value:      v.freeSizeBytes,
+				metricType: "gauge",
 			},
 			{
-				name:  "node_volume_size_bytes",
-				attr:  attr,
-				value: v.totalSizeBytes,
+				name:       "node_volume_size_bytes",
+				attr:       attr,
+				value:      v.totalSizeBytes,
+				metricType: "gauge",
 			},
 		}
 		metrics = append(metrics, newMetrics...)

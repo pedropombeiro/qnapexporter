@@ -7,7 +7,7 @@ import (
 	"github.com/shirou/gopsutil/v4/cpu"
 )
 
-func getCPURatioMetrics() ([]metric, error) {
+func (e *promExporter) getCPURatioMetrics() ([]metric, error) {
 	a, err := cpu.Times(false)
 	if err != nil {
 		return nil, err

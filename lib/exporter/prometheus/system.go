@@ -36,9 +36,9 @@ func getLoadAvgMetrics() ([]metric, error) {
 	}
 
 	metrics := []metric{
-		{name: "node_load1", value: s.Load1},
-		{name: "node_load5", value: s.Load5},
-		{name: "node_load15", value: s.Load15},
+		{name: "node_load1", value: s.Load1, metricType: "gauge"},
+		{name: "node_load5", value: s.Load5, metricType: "gauge"},
+		{name: "node_load15", value: s.Load15, metricType: "gauge"},
 	}
 	return metrics, nil
 }
@@ -63,8 +63,9 @@ func (e *promExporter) getSysInfoTempMetrics() ([]metric, error) {
 		}
 
 		metrics = append(metrics, metric{
-			name:  fmt.Sprintf("node_%s_C", dev),
-			value: value,
+			name:       fmt.Sprintf("node_%s_C", dev),
+			value:      value,
+			metricType: "gauge",
 		})
 	}
 
@@ -91,9 +92,10 @@ func (e *promExporter) getSysInfoFanMetrics() ([]metric, error) {
 			return nil, err
 		}
 		metrics = append(metrics, metric{
-			name:  "node_sysfan_RPM",
-			attr:  fmt.Sprintf(`fan=%q,type="System"`, fannumStr),
-			value: fan,
+			name:       "node_sysfan_RPM",
+			attr:       fmt.Sprintf(`fan=%q,type="System"`, fannumStr),
+			value:      fan,
+			metricType: "gauge",
 		})
 	}
 
@@ -124,9 +126,10 @@ func (e *promExporter) getEnclosureFanMetrics() ([]metric, error) {
 				return nil, err
 			}
 			metrics = append(metrics, metric{
-				name:  "node_sysfan_RPM",
-				attr:  fmt.Sprintf(`fan="%d",type=%q`, 1+fanNum, enc.name),
-				value: fan,
+				name:       "node_sysfan_RPM",
+				attr:       fmt.Sprintf(`fan="%d",type=%q`, 1+fanNum, enc.name),
+				value:      fan,
+				metricType: "gauge",
 			})
 		}
 	}

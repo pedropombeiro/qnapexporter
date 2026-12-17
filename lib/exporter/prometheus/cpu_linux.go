@@ -60,8 +60,9 @@ func getCPURatioMetrics() ([]metric, error) {
 			value:      float64(s.Softirq),
 		},
 		{
-			name:  "node_cpu_count",
-			value: float64(counts),
+			name:       "node_cpu_count",
+			value:      float64(counts),
+			metricType: "gauge",
 		},
 	}
 

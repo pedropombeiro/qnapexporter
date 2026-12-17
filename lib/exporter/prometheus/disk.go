@@ -39,9 +39,10 @@ func (e *promExporter) getSysInfoHdMetrics() ([]metric, error) {
 		}
 
 		metrics = append(metrics, metric{
-			name:  "node_hdtmp_C",
-			attr:  fmt.Sprintf(`hd=%q,smart=%q`, hdnumStr, smart),
-			value: temp,
+			name:       "node_hdtmp_C",
+			attr:       fmt.Sprintf(`hd=%q,smart=%q`, hdnumStr, smart),
+			value:      temp,
+			metricType: "gauge",
 		})
 		highestAvailable = hdnum
 	}
@@ -77,8 +78,9 @@ func (e *promExporter) getFlashCacheStatsMetrics() ([]metric, error) {
 		}
 
 		metrics = append(metrics, metric{
-			name:  "node_flashcache_" + tokens[0],
-			value: value,
+			name:       "node_flashcache_" + tokens[0],
+			value:      value,
+			metricType: "gauge",
 		})
 	}
 

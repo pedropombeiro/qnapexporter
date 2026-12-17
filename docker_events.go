@@ -94,22 +94,16 @@ func dockerEvents(ctx context.Context, cli *client.Client, exporterStatus *expor
 var dockerEventAttributes = []string{"name", "image"}
 
 func formatDockerActorAttributes(attr map[string]string) string {
-	var s string
+	var parts []string
 	for _, k := range dockerEventAttributes {
 		v, ok := attr[k]
 		if !ok {
 			continue
 		}
 
-		if s != "" {
-			s += ","
-		}
-		s += fmt.Sprintf("%s=%s", k, v)
+		parts = append(parts, fmt.Sprintf("%s=%s", k, v))
 	}
 
-	if s == "" {
-		return ""
-	}
-
-	return "(" + s + ")"
+	// Grafana renders annotation text as sanitized HTML, so <br> splits lines.
+	return strings.Join(parts, "<br>")
 }

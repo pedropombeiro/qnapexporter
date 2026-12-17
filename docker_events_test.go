@@ -21,12 +21,12 @@ func TestFormatDockerActorAttributes(t *testing.T) {
 				"org.opencontainers.image.version": "22.04",
 				"com.docker.swarm.service":         "runner",
 			},
-			want: "(name=github-runner-1,image=myoung34/github-runner:ubuntu-jammy@sha256:3f3f)",
+			want: "name=github-runner-1<br>image=myoung34/github-runner:ubuntu-jammy@sha256:3f3f",
 		},
 		{
 			name: "keeps name when there is no image",
 			attr: map[string]string{"name": "grafana"},
-			want: "(name=grafana)",
+			want: "name=grafana",
 		},
 		{
 			name: "returns empty when no allowed attribute is present",

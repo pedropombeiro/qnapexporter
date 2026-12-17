@@ -40,8 +40,9 @@ func (e *promExporter) getCPURatioMetrics() ([]metric, error) {
 	}
 
 	metrics = append(metrics, metric{
-		name:  "node_cpu_count",
-		value: float64(counts),
+		name:       "node_cpu_count",
+		value:      float64(counts),
+		metricType: "gauge",
 	})
 
 	return metrics, nil

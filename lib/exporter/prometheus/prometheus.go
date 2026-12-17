@@ -74,6 +74,9 @@ type promExporter struct {
 type ExporterConfig struct {
 	PingTarget string
 	Logger     *log.Logger
+	// PerCPUMetrics emits per-CPU node_cpu_seconds_total series in
+	// addition to the aggregated series. Linux only.
+	PerCPUMetrics bool
 }
 
 // NewExporter creates a Prometheus exporter using the given configuration and
@@ -89,7 +92,7 @@ func NewExporter(config ExporterConfig, status *exporter.Status) exporter.Export
 		"version":         e.getVersionMetrics,
 		"uptime":          getUptimeMetrics,
 		"loadAvg":         getLoadAvgMetrics,
-		"CpuRatio":        getCPURatioMetrics,
+		"CpuRatio":        e.getCPURatioMetrics,
 		"MemInfo":         getMemInfoMetrics,
 		"UpsStats":        e.getUpsStatsMetricsWithRetry,
 		"SysInfoTemp":     e.getSysInfoTempMetrics,

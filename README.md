@@ -115,6 +115,7 @@ qnapexporter supports the following command line flags:
 | ---------------------- | ------------- | ---------------------------------------------------------------------------------------------------------- |
 | `--port`               | `:9094`       | Address/port where to serve the metrics                                                                    |
 | `--ping-target`        | `1.1.1.1`     | Host to periodically ping                                                                                  |
+| `--per-cpu`            | `false`       | Emit per-CPU `node_cpu_seconds_total` series in addition to the aggregated series (Linux only)             |
 | `--healthcheck`        | N/A           | Healthcheck service to ping every 5 minutes (currently supported: `healthchecks.io:<check-id>`)            |
 | `--grafana-url`        | N/A           | Grafana host (e.g.: https://grafana.example.com), also settable through `GRAFANA_URL` environment variable |
 | `--grafana-auth-token` | N/A           | Grafana API token for annotations, also settable through `GRAFANA_AUTH_TOKEN` environment variable         |

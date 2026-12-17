@@ -42,7 +42,12 @@ func handleDockerEvents(ctx context.Context, args httpServerArgs, queue *notific
 			}
 		case msg := <-msgs:
 			t := time.Unix(0, msg.TimeNano)
-			m := strings.Join([]string{string(msg.Type), string(msg.Action), msg.Actor.ID, formatDockerActorAttributes(msg.Actor.Attributes)}, " ")
+			m := strings.TrimSpace(strings.Join([]string{
+				string(msg.Type),
+				string(msg.Action),
+				msg.Actor.ID,
+				formatDockerActorAttributes(msg.Actor.Attributes),
+			}, " "))
 			exporterStatus.Docker = m
 			args.logger.Printf("%v: %s\n", t, m)
 			queue.Enqueue(m, t)
@@ -83,10 +88,16 @@ func dockerEvents(ctx context.Context, cli *client.Client, exporterStatus *expor
 	return result.Messages, result.Err
 }
 
+// dockerEventAttributes lists the actor attributes kept in a Docker event
+// annotation. Docker also reports the image maintainer and all image labels,
+// which make the annotation too long to read.
+var dockerEventAttributes = []string{"name", "image"}
+
 func formatDockerActorAttributes(attr map[string]string) string {
 	var s string
-	for k, v := range attr {
-		if strings.HasPrefix(k, "com.docker.") {
+	for _, k := range dockerEventAttributes {
+		v, ok := attr[k]
+		if !ok {
 			continue
 		}
 
@@ -95,5 +106,10 @@ func formatDockerActorAttributes(attr map[string]string) string {
 		}
 		s += fmt.Sprintf("%s=%s", k, v)
 	}
+
+	if s == "" {
+		return ""
+	}
+
 	return "(" + s + ")"
 }

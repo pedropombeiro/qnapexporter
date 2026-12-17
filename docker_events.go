@@ -42,12 +42,7 @@ func handleDockerEvents(ctx context.Context, args httpServerArgs, queue *notific
 			}
 		case msg := <-msgs:
 			t := time.Unix(0, msg.TimeNano)
-			m := strings.TrimSpace(strings.Join([]string{
-				string(msg.Type),
-				string(msg.Action),
-				msg.Actor.ID,
-				formatDockerActorAttributes(msg.Actor.Attributes),
-			}, " "))
+			m := dockerEventMessage(msg)
 			exporterStatus.Docker = m
 			args.logger.Printf("%v: %s\n", t, m)
 			queue.Enqueue(m, t)
@@ -88,6 +83,18 @@ func dockerEvents(ctx context.Context, cli *client.Client, exporterStatus *expor
 	return result.Messages, result.Err
 }
 
+// dockerEventMessage formats a Docker event as an annotation: the event header
+// on the first line, then each kept attribute on its own line. Grafana renders
+// annotation text as sanitized HTML, so <br> splits lines.
+func dockerEventMessage(msg events.Message) string {
+	m := strings.Join([]string{string(msg.Type), string(msg.Action), msg.Actor.ID}, " ")
+	if attrs := formatDockerActorAttributes(msg.Actor.Attributes); attrs != "" {
+		m += "<br>" + attrs
+	}
+
+	return m
+}
+
 // dockerEventAttributes lists the actor attributes kept in a Docker event
 // annotation. Docker also reports the image maintainer and all image labels,
 // which make the annotation too long to read.
@@ -104,6 +111,5 @@ func formatDockerActorAttributes(attr map[string]string) string {
 		parts = append(parts, fmt.Sprintf("%s=%s", k, v))
 	}
 
-	// Grafana renders annotation text as sanitized HTML, so <br> splits lines.
 	return strings.Join(parts, "<br>")
 }

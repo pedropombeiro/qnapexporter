@@ -5,6 +5,11 @@ on: # yamllint disable-line rule:truthy
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish; empty publishes the latest published release
+        required: false
+        type: string
 
 concurrency:
   group: pages
@@ -17,6 +22,7 @@ jobs:
       pages: write
       id-token: write
       contents: read
+      actions: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -27,7 +33,18 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
+          INPUT_TAG: ${{ inputs.tag }}
         run: |
+          # A workflow_dispatch has no release event: fall back to the input
+          # tag, then to the latest published release, so a fresh run can
+          # recover a failed publish without a new release.
+          if [ -z "$RELEASE_TAG" ]; then
+            RELEASE_TAG="$INPUT_TAG"
+          fi
+          if [ -z "$RELEASE_TAG" ]; then
+            RELEASE_TAG=$(gh api "repos/${{ github.repository }}/releases/latest" --jq .tag_name)
+          fi
+
           # Always fetch the release via the API rather than embedding the
           # release event JSON inline, which breaks the shell when release
           # notes contain quotes or parentheses.
@@ -126,6 +143,19 @@ jobs:
             printf '  </item>\n'
             printf '</plugins>\n'
           } > pages/repo.xml
+
+      - name: Remove stale Pages artifacts
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # deploy-pages rejects a run with more than one github-pages
+          # artifact, and a rerun of the upload step creates a second one.
+          # Clear the run's artifacts first so reruns recover.
+          gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" \
+            --jq '.artifacts[] | select(.name == "github-pages") | .id' |
+          while read -r artifact_id; do
+            gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/${artifact_id}"
+          done
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5

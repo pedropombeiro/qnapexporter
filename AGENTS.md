@@ -37,6 +37,26 @@ triggered automatically (on the `published` event) and regenerates
 `repo.xml` on GitHub Pages at:
 `https://pedropombeiro.github.io/qnapexporter/repo.xml`
 
+If the Pages deploy fails (`Fetching artifact metadata failed`, or
+`Multiple artifacts named "github-pages"` after a rerun), `deploy-pages`
+rejects a run with more than one `github-pages` artifact. Delete the run's
+artifacts, then rerun:
+
+```sh
+gh api "repos/<owner>/<repo>/actions/runs/<run-id>/artifacts" \
+  --jq '.artifacts[] | "\(.id) \(.name)"'
+gh api -X DELETE repos/<owner>/<repo>/actions/artifacts/<artifact-id>
+gh run rerun <run-id> --failed
+```
+
+A fresh run avoids the duplicate-artifact state entirely: trigger the
+workflow with `workflow_dispatch`, optionally passing the release tag;
+with no tag it publishes the latest published release.
+
+```sh
+gh workflow run qnap-repo.yml --repo <owner>/<repo> -f tag=vX.Y.Z
+```
+
 **One-time setup required**: GitHub Pages must be enabled with source set to
 "GitHub Actions" in the repo Settings → Pages before the first deploy will
 succeed. This is a manual step done once in the GitHub UI.

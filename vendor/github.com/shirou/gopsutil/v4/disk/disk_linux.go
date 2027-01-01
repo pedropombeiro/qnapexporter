@@ -310,7 +310,7 @@ func parseFieldsOnMounts(lines []string, all bool, fs []string) []PartitionStat 
 		}
 
 		d := PartitionStat{
-			Device:     fields[0],
+			Device:     unescapeFstab(fields[0]),
 			Mountpoint: unescapeFstab(fields[1]),
 			Fstype:     fields[2],
 			Opts:       strings.Split(fields[3], ","),
@@ -351,7 +351,10 @@ func parseFieldsOnMountinfo(ctx context.Context, lines []string, all bool, fs []
 			return nil, fmt.Errorf("found invalid mountinfo line in file %s (bad fields(1) len): %s ", filename, line)
 		}
 		blockDeviceID := fields[2]
-		rootDir := fields[3]
+		// The kernel mangles the root and source fields with the same
+		// \ooo escapes as the mount point, so decode them the same way:
+		// Device below is taken from one of these two fields.
+		rootDir := unescapeFstab(fields[3])
 		mountPoint := fields[4]
 		mountOpts := []string{}
 		if len(fields) >= 6 {
@@ -362,7 +365,7 @@ func parseFieldsOnMountinfo(ctx context.Context, lines []string, all bool, fs []
 			return nil, fmt.Errorf("found invalid mountinfo line in file %s (bad fields(2) len): %s ", filename, line)
 		}
 		fsType := fields[0]
-		mntSrc := fields[1]
+		mntSrc := unescapeFstab(fields[1])
 		superOpts := []string{}
 		if len(fields) >= 3 {
 			superOpts = strings.Split(fields[2], ",")
@@ -400,7 +403,7 @@ func parseFieldsOnMountinfo(ctx context.Context, lines []string, all bool, fs []
 		isSubvol := false
 		for _, o := range superOpts {
 			if v, ok := strings.CutPrefix(o, "subvol="); ok {
-				isSubvol = rootDir == v
+				isSubvol = rootDir == unescapeFstab(v)
 				break
 			}
 		}
@@ -619,7 +622,7 @@ func udevData(ctx context.Context, major, minor uint32, name string) (string, er
 		defer f.Close()
 		scanner := bufio.NewScanner(f)
 		for scanner.Scan() {
-			values := strings.SplitN(scanner.Text(), "=", 3)
+			values := strings.SplitN(scanner.Text(), "=", 2)
 			if len(values) == 2 && values[0] == name {
 				return values[1], nil
 			}
@@ -660,13 +663,22 @@ func serialNumberFromDevNum(ctx context.Context, major, minor uint32) (string, e
 	devicePath = filepath.Join(devicePath, "device")
 	model, _ := os.ReadFile(filepath.Join(devicePath, "model"))
 	serial, _ := os.ReadFile(filepath.Join(devicePath, "serial"))
-	if len(model) > 0 && len(serial) > 0 {
-		return fmt.Sprintf("%s_%s", string(model), string(serial)), nil
+	// Handle whitespace like udev_replace_whitespace(), which ata_id uses for
+	// ID_SERIAL: trim each part and replace each inner run with one '_'.
+	modelStr := strings.Join(strings.Fields(string(model)), "_")
+	serialStr := strings.Join(strings.Fields(string(serial)), "_")
+	if modelStr != "" && serialStr != "" {
+		return modelStr + "_" + serialStr, nil
 	}
 	return "", nil
 }
 
 func LabelWithContext(ctx context.Context, name string) (string, error) {
+	// Both lookups below join name onto a base directory, so reject a name
+	// that would resolve outside the sysfs and /dev roots.
+	if !filepath.IsLocal(name) {
+		return "", fmt.Errorf("invalid device name %q", name)
+	}
 	if label, ok := dmLabel(ctx, name); ok {
 		return label, nil
 	}
